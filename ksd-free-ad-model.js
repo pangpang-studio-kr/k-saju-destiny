@@ -1,3 +1,17 @@
+window.KSD_ADMOB_CONFIG = {
+  publisherId: 'pub-3997223351241053',
+  android: {
+    appId: 'ca-app-pub-3997223351241053~3859523689',
+    banner: 'ca-app-pub-3997223351241053/5057055287',
+    rewarded: 'ca-app-pub-3997223351241053/3743973617'
+  },
+  ios: {
+    appId: 'ca-app-pub-3997223351241053~2729917029',
+    banner: 'ca-app-pub-3997223351241053/4981033664',
+    rewarded: 'ca-app-pub-3997223351241053/3667951995'
+  }
+};
+
 
   try { localStorage.removeItem('ksd_saju_ad_v1'); localStorage.removeItem('ksd_compat_ad_v1'); localStorage.removeItem('ksd_saved_saju_v1'); localStorage.removeItem('ksd_last_full_saju_html'); } catch (e) {}
 /* K-SAJU DESTINY — Free + Ad-Supported Business Model Module v1.0.0
@@ -16,8 +30,8 @@
   window.KSD_FORCE_INTERSTITIAL = false;
   window.KSD_ADMOB_TEST_IDS = {
     mode: 'TEST_ONLY_NOT_LIVE',
-    iosBanner: 'ca-app-pub-3940256099942544/2934735716',
-    iosRewarded: 'ca-app-pub-3940256099942544/1712485313'
+    iosBanner: 'ca-app-pub-3997223351241053/4981033664',
+    iosRewarded: 'ca-app-pub-3997223351241053/3667951995'
   };
 
   var I18N = {
@@ -2600,22 +2614,45 @@
     id: { btn:'Bagikan ke Teman', title:'K-SAJU DESTINY', text:'Saju Korea gratis, kecocokan, & Tarot 78 kartu dalam 12 bahasa!', copied:'Tautan disalin!' }
   };
 
+  window.KSD_SHARE_MODAL = function () {
+    var sd = SHARE_I18N[lang()] || SHARE_I18N.en;
+    var old = document.getElementById('ksd-share-modal');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'ksd-share-modal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
+    var card = document.createElement('div');
+    card.style.cssText = 'width:100%;max-width:380px;background:#0F1322;border:1.5px solid #F5C542;border-radius:18px;padding:20px;box-sizing:border-box;color:#F8FAFC;box-shadow:0 20px 50px rgba(0,0,0,.6);';
+    card.innerHTML =
+      '<div style="font-size:18px;font-weight:800;color:#F5C542;margin-bottom:8px;">📤 ' + sd.btn + '</div>' +
+      '<div style="font-size:13.5px;line-height:1.5;color:#E5E7EB;margin-bottom:12px;">' + sd.text + '</div>' +
+      '<div style="padding:12px;border-radius:12px;background:#070912;border:1px solid rgba(245,197,66,.4);font-size:13px;line-height:1.45;color:#F5C542;word-break:break-all;user-select:text;-webkit-user-select:text;margin-bottom:14px;">' + SHARE_URL + '</div>' +
+      '<button id="ksd-share-close" type="button" style="width:100%;min-height:46px;border-radius:12px;border:0;background:linear-gradient(135deg,#F5C542,#D4AF37);color:#070912;font-size:15px;font-weight:800;cursor:pointer;">OK</button>';
+    ov.appendChild(card);
+    ov.addEventListener('click', function (e) { if (e.target === ov) ov.remove(); });
+    card.querySelector('#ksd-share-close').addEventListener('click', function () { ov.remove(); });
+    document.body.appendChild(ov);
+  };
+
   window.KSD_SHARE_APP = function () {
     var sd = SHARE_I18N[lang()] || SHARE_I18N.en;
     if (navigator.share) {
-      navigator.share({ title: sd.title, text: sd.text, url: SHARE_URL }).catch(function () {});
+      navigator.share({ title: sd.title, text: sd.text, url: SHARE_URL }).catch(function (err) {
+        if (!err || err.name !== 'AbortError') window.KSD_SHARE_MODAL();
+      });
       return;
     }
-    var box = document.getElementById('ksd-share-fallback-box');
-    if (!box) {
-      var btn = document.getElementById('ksd-share-app-btn');
-      box = document.createElement('div');
-      box.id = 'ksd-share-fallback-box';
-      box.style.cssText = 'margin-top:8px;padding:12px;border-radius:12px;border:1px solid rgba(245,197,66,.35);background:#070912;color:#F8FAFC;font-size:13px;line-height:1.5;user-select:text;-webkit-user-select:text;word-break:break-all;';
-      if (btn && btn.parentElement) btn.parentElement.insertBefore(box, btn.nextSibling);
-    }
-    box.textContent = sd.text + ' ' + SHARE_URL;
+    window.KSD_SHARE_MODAL();
   };
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest && e.target.closest('#dk-share-btn, [data-tab="share"]');
+    if (btn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.KSD_SHARE_APP();
+    }
+  }, true);
 
   function ensureShareButtonInSettings() {
     var lc = document.getElementById('ksd-legal-settings-card');
@@ -2648,3 +2685,84 @@
   }
   setInterval(ensureDockShareButton, 500);
   setTimeout(ensureDockShareButton, 150);
+
+/* === CAPACITOR ADMOB NATIVE BRIDGE (Real 15-30s Rewarded Video + Banner on iOS/Android) === */
+(function () {
+  var cfg = window.KSD_ADMOB_CONFIG || {};
+  function getPlatform() {
+    try {
+      if (window.Capacitor && typeof window.Capacitor.getPlatform === 'function') {
+        return window.Capacitor.getPlatform();
+      }
+    } catch (e) {}
+    return 'web';
+  }
+  function getAdMobPlugin() {
+    return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) || null;
+  }
+  var initialized = false;
+  async function ensureInit() {
+    var pl = getAdMobPlugin();
+    if (!pl || initialized) return pl;
+    try {
+      await pl.initialize({ initializeForTesting: false });
+      initialized = true;
+    } catch (e) {}
+    return pl;
+  }
+  window.KSD_NATIVE_ADMOB = {
+    isNative: function () {
+      var pf = getPlatform();
+      return (pf === 'ios' || pf === 'android') && !!getAdMobPlugin();
+    },
+    showBanner: async function () {
+      var pl = await ensureInit();
+      if (!pl) return false;
+      var pf = getPlatform();
+      var adId = (cfg[pf] && cfg[pf].banner) || '';
+      if (!adId) return false;
+      try {
+        await pl.showBanner({
+          adId: adId,
+          adSize: 'ADAPTIVE_BANNER',
+          position: 'BOTTOM_CENTER',
+          margin: 0,
+          isTesting: false
+        });
+        return true;
+      } catch (e) { return false; }
+    },
+    showRewarded: async function () {
+      var pl = await ensureInit();
+      if (!pl) return { ok: false, fallback: true };
+      var pf = getPlatform();
+      var adId = (cfg[pf] && cfg[pf].rewarded) || '';
+      if (!adId) return { ok: false, fallback: true };
+      return new Promise(async function (resolve) {
+        var rewarded = false;
+        var h1, h2, h3;
+        function cleanup() {
+          try { h1 && h1.remove(); } catch (e) {}
+          try { h2 && h2.remove(); } catch (e) {}
+          try { h3 && h3.remove(); } catch (e) {}
+        }
+        try {
+          h1 = await pl.addListener('onRewardedVideoAdReward', function () { rewarded = true; });
+          h2 = await pl.addListener('onRewardedVideoAdDismissed', function () { cleanup(); resolve({ ok: rewarded, fallback: false }); });
+          h3 = await pl.addListener('onRewardedVideoAdFailedToLoad', function () { cleanup(); resolve({ ok: false, fallback: false }); });
+          await pl.prepareRewardVideoAd({ adId: adId, isTesting: false });
+          await pl.showRewardVideoAd();
+        } catch (e) {
+          cleanup();
+          resolve({ ok: false, fallback: false });
+        }
+      });
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.KSD_NATIVE_ADMOB.isNative()) {
+      window.KSD_NATIVE_ADMOB.showBanner();
+    }
+  });
+})();
+

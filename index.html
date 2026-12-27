@@ -1571,10 +1571,10 @@ body.ksd-in-tarot #view-tarot {
 
         <div class="d-btn-grid">
           <button class="d-btn-sub" type="button" id="d-btn-paid">
-            <span>상세 사주 분석</span><small>준비 중 · 유료 예정</small>
+            <span>상세 사주 분석</span><small>무료 · 광고 1회</small>
           </button>
           <button class="d-btn-sub" type="button" id="d-btn-chat">
-            <span>AI 채팅 상담</span><small>준비 중 · API 미연결</small>
+            <span>AI 채팅 상담</span><small>미지원</small>
           </button>
           <button class="d-btn-sub" style="grid-column:1 / -1;border-color:rgba(245,197,66,.45)" type="button" id="d-btn-voice">
             <span>AI 음성 상담 화면 열기</span><small>실시간 음성·립싱크 API 연결 전 시안 모드</small>
@@ -1874,7 +1874,7 @@ var EL_META = {
 
 var UI_12 = {
   en: { home:'Home', fortune:'Fortune', chat:'AI Chat', match:'Match', lib:'Settings', start:'Explore Reading', free:'Start Free Saju', paid:'Full Analysis', soon:'Soon', voiceOn:'', voiceSoon:'', spec:'Specialty', style:'Style', voice:'Voice', bgm:'BGM', greet:'GREETING', favAdd:'Added to favorites', favRem:'Removed from favorites', ad:'AD · RESERVED SPACE', calc:'Calculate My Four Pillars', all:'All' },
-  ko: { home:'홈', fortune:'운세', chat:'AI 상담', match:'궁합', lib:'설정', start:'사주 보러가기', free:'무료 사주 체험 시작', paid:'상세 사주 분석', soon:'준비 중', voiceOn:'', voiceSoon:'', spec:'전문 분야', style:'성격 · 스타일', voice:'목소리 콘셉트', bgm:'배경음 콘셉트', greet:'대표 인사말', favAdd:'즐겨찾기에 추가했어요', favRem:'즐겨찾기를 해제했어요', ad:'AD · 광고 영역 (여백 확보)', calc:'내 사주 계산하기', all:'전체' },
+  ko: { home:'홈', fortune:'운세', chat:'AI 상담', match:'궁합', lib:'설정', start:'사주 보러가기', free:'무료 사주 체험 시작', paid:'상세 사주 분석', soon:'', voiceOn:'', voiceSoon:'', spec:'전문 분야', style:'성격 · 스타일', voice:'목소리 콘셉트', bgm:'배경음 콘셉트', greet:'대표 인사말', favAdd:'즐겨찾기에 추가했어요', favRem:'즐겨찾기를 해제했어요', ad:'AD · 광고 영역 (여백 확보)', calc:'내 사주 계산하기', all:'전체' },
   ja: { home:'ホーム', fortune:'運勢', chat:'AI相談', match:'相性', lib:'設定', start:'鑑定を見に行く', free:'無料四柱推命', paid:'詳細分析', soon:'準備中', voiceOn:'', voiceSoon:'', spec:'専門分野', style:'性格・スタイル', voice:'声', bgm:'BGM', greet:'挨拶', favAdd:'お気に入りに追加', favRem:'お気に入りを解除', ad:'AD · 広告枠', calc:'命式を計算する', all:'すべて' },
   'zh-CN': { home:'首页', fortune:'运势', chat:'AI咨询', match:'配对', lib:'设置', start:'查看解读', free:'免费八字体验', paid:'深度命理分析', soon:'即将上线', voiceOn:'', voiceSoon:'', spec:'擅长领域', style:'性格风格', voice:'声线', bgm:'背景音乐', greet:'开场白', favAdd:'已加入收藏', favRem:'已取消收藏', ad:'AD · 广告位', calc:'计算我的八字', all:'全部' },
   'zh-TW': { home:'首頁', fortune:'運勢', chat:'AI諮詢', match:'配對', lib:'設定', start:'查看解讀', free:'免費八字體驗', paid:'深度命理分析', soon:'即將上線', voiceOn:'', voiceSoon:'', spec:'擅長領域', style:'性格風格', voice:'聲線', bgm:'背景音樂', greet:'開場白', favAdd:'已加入收藏', favRem:'已取消收藏', ad:'AD · 廣告位', calc:'計算我的八字', all:'全部' },
@@ -2698,16 +2698,16 @@ function syncBgmVolume() {
 function playBgm(key) {
   var fileMap = {
     main: 'bgm-main.mp3',
-    oracle: 'bgm-oracle.mp3',
-    moonlight: 'bgm-moonlight.mp3',
-    dragon: 'bgm-dragon.mp3',
-    gumiho: 'bgm-gumiho.mp3',
-    tiger: 'bgm-tiger.mp3',
-    redthread: 'bgm-redthread.mp3',
-    starlight: 'bgm-starlight.mp3',
-    azure: 'bgm-azure.mp3',
-    darkmoon: 'bgm-darkmoon.mp3',
-    phoenix: 'bgm-phoenix.mp3'
+    oracle: 'bgm-main.mp3',
+    moonlight: 'bgm-main.mp3',
+    dragon: 'bgm-main.mp3',
+    gumiho: 'bgm-main.mp3',
+    tiger: 'bgm-main.mp3',
+    redthread: 'bgm-main.mp3',
+    starlight: 'bgm-main.mp3',
+    azure: 'bgm-main.mp3',
+    darkmoon: 'bgm-main.mp3',
+    phoenix: 'bgm-main.mp3'
   };
   var src = fileMap[key] || 'bgm-main.mp3';
   if (!soundCfg.master || !soundCfg.bgmOn) return;
@@ -3065,7 +3065,7 @@ $('d-voice-t').addEventListener('click', function(){ playCharGreeting(currentDet
 $('d-bgm-t').addEventListener('click', function(){ if (currentDetailChar && typeof playBgm === 'function') { soundCfg.bgmOn = !soundCfg.bgmOn; if (soundCfg.bgmOn) playBgm(currentDetailChar.id); else { var be = $('bgm-el'); if (be) be.pause(); } toast(isKo() ? ('전용 OST ' + (soundCfg.bgmOn ? 'ON' : 'OFF')) : ('Character OST ' + (soundCfg.bgmOn ? 'ON' : 'OFF'))); } });
 $('d-share').addEventListener('click', function(){ toast(isKo() ? '상세 공유 카드 생성 준비 완료!' : 'Character share ready!'); });
 $('d-btn-free').addEventListener('click', function(){ stopFx(); goTab('fortune'); });
-$('d-btn-paid').addEventListener('click', function(){ toast(isKo() ? '상세 유료 사주 분석은 결제 연동 후 오픈됩니다.' : 'Full paid report opens after IAP integration.'); });
+$('d-btn-paid').addEventListener('click', function(){ toast(isKo() ? '광고 1회 시청 후 전체 풀이를 무료로 확인하세요.' : 'Watch 1 ad to unlock the full reading free.'); });
 $('d-btn-chat').addEventListener('click', function(){ stopFx(); goTab('chat'); });
 $('d-btn-voice').addEventListener('click', function(){
   stopFx();
@@ -3454,7 +3454,7 @@ document.addEventListener('click', function(ev) {
         '<strong style="font-size:16px;color:#F5C542">' + rpt.product.title + '</strong></div>' +
         '<button type="button" id="ksd9-close-m" style="background:#070912;color:#E8D5A3;border:1px solid rgba(232,213,163,.35);border-radius:8px;padding:6px 10px">닫기</button>' +
       '</div>' +
-      '<div style="font-size:11px;color:#9FB1D1;margin-bottom:8px">예정 가격: ₩' + rpt.product.priceKrw.toLocaleString() + ' ($' + rpt.product.priceUsd + ') · 실제 결제/IAP는 <strong>11단계</strong> 연동 예정 (허위 결제 없음)</div>' +
+        '<div style="font-size:11px;color:#9FB1D1;margin-bottom:8px">광고 1회 시청 후 전체 풀이를 무료로 확인하세요.</div>' +
       '<div style="display:flex;gap:8px;margin-bottom:10px">' +
         '<button type="button" id="ksd9-pdf-btn" style="flex:1;padding:9px;border:0;border-radius:9px;background:#F5C542;color:#070912;font-weight:800;font-size:12px">PDF 인쇄 / 저장</button>' +
       '</div>' +
@@ -3521,7 +3521,7 @@ document.addEventListener('click', function(ev) {
     '</div>' +
 
     '<div class="ksd10-sub on" id="ksd10-sub-match">' +
-      '<div style="font-size:12px;color:#E8D5A3;margin-bottom:8px">붉은 실의 신녀가 두 사람의 실제 사주를 비교합니다. (결제는 11단계 연동)</div>' +
+      '<div style="font-size:12px;color:#E8D5A3;margin-bottom:8px">붉은 실의 신녀가 두 사람의 실제 사주를 비교합니다.</div>' +
       '<div class="ksd8-grid">' +
         '<label class="ksd8-field">내 생년월일<input id="ksd10-a-date" type="date" value="1990-05-15"></label>' +
         '<label class="ksd8-field">상대 생년월일<input id="ksd10-b-date" type="date" value="1992-08-20"></label>' +

@@ -1,0 +1,15 @@
+{
+  "appId": "com.pangpangstudio.ksajudestiny",
+  "appName": "K-SAJU DESTINY",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "AdMob": {
+      "appIdAndroid": "ca-app-pub-3997223351241053~3859523689",
+      "appIdIos": "ca-app-pub-3997223351241053~2729917029"
+    }
+  }
+}
