@@ -1,0 +1,121 @@
+# K-SAJU DESTINY iOS 서명 빌드 + App Store Connect(TestFlight) 업로드 (Codemagic)
+# PangPang Blast의 codemagic.yaml 패턴을 그대로 따른다.
+#
+# 사전 준비 (Codemagic Personal Account):
+#  1. App Store Connect API 키 통합 이름: "Codemagic" (Developer Portal, Key ID L9X3TULL75)
+#  2. 앱 환경변수 그룹 "ios_signing" → 보안 변수 CERTIFICATE_PRIVATE_KEY
+#     (2048-bit RSA 개인키 PEM을 hex로 인코딩한 한 줄 값. PEM 원문이어도 아래 스크립트가 자동 처리)
+#
+# 빌드 시작: Codemagic → Start new build → workflow "iOS · Build & TestFlight"
+# 성공하면 서명된 .ipa가 App Store Connect(TestFlight)에 자동 업로드된다.
+# (심사 제출은 하지 않는다: submit_to_testflight/submit_to_app_store 모두 false)
+
+workflows:
+  ios-testflight:
+    name: iOS · Build & TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Codemagic
+    environment:
+      groups:
+        - ios_signing # 보안 변수 CERTIFICATE_PRIVATE_KEY 제공
+      vars:
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
+        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+        XCODE_SCHEME: "App"
+        BUNDLE_ID: "com.pangpangstudio.ksajudestiny"
+      node: 20
+      xcode: latest
+    scripts:
+      - name: npm 의존성 설치 (Capacitor 6 + AdMob 플러그인)
+        script: |
+          npm install
+      - name: Capacitor iOS 플랫폼 추가
+        script: |
+          npx cap add ios
+          ls -la ios/App
+      - name: UMP 2.6.0 고정 + Podfile.lock 삭제 후 pod install
+        script: |
+          cd ios/App
+          python3 - <<'PYEOF'
+          import pathlib
+          p = pathlib.Path("Podfile")
+          t = p.read_text()
+          pin = "  pod 'GoogleUserMessagingPlatform', '2.6.0'"
+          marker = "  # Add your Pods here"
+          if "GoogleUserMessagingPlatform" not in t and marker in t:
+              t = t.replace(marker, marker + "\n" + pin, 1)
+              p.write_text(t)
+          print(p.read_text())
+          PYEOF
+          rm -f Podfile.lock
+          pod install
+          echo "--- Podfile.lock AdMob/UMP versions ---"
+          grep -E "Google-Mobile-Ads-SDK|GoogleUserMessagingPlatform|CapacitorCommunityAdmob" Podfile.lock
+      - name: Capacitor iOS 동기화 (웹 자산 + 플러그인 복사)
+        script: |
+          npx cap sync ios
+      - name: AdMob App ID & ATT를 Info.plist에 주입
+        script: |
+          python3 - <<'PYEOF'
+          import plistlib, pathlib
+          p = pathlib.Path("ios/App/App/Info.plist")
+          with p.open("rb") as f:
+              d = plistlib.load(f)
+          d["GADApplicationIdentifier"] = "ca-app-pub-3997223351241053~2729917029"
+          d["NSUserTrackingUsageDescription"] = "This identifier will be used to deliver personalized ads to you."
+          with p.open("wb") as f:
+              plistlib.dump(d, f)
+          PYEOF
+          echo "--- Source Info.plist ---"
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :NSUserTrackingUsageDescription" ios/App/App/Info.plist
+      - name: 빌드 번호 설정 (Codemagic 카운터 사용, 중복 업로드 방지)
+        script: |
+          cd ios/App
+          agvtool new-version -all $(($BUILD_NUMBER + 1))
+      - name: 코드 서명 준비 (인증서/프로파일 없으면 자동 생성)
+        script: |
+          python3 - <<'PYEOF'
+          import binascii, os, pathlib
+          v = os.environ["CERTIFICATE_PRIVATE_KEY"].strip()
+          if "BEGIN" in v:
+              pem = v.replace("\\n", "\n")
+          else:
+              pem = binascii.unhexlify("".join(v.split())).decode()
+          assert "BEGIN RSA PRIVATE KEY" in pem or "BEGIN PRIVATE KEY" in pem
+          p = pathlib.Path(os.environ.get("CM_BUILD_DIR", ".")) / "ios_distribution_key.pem"
+          p.write_text(pem)
+          p.chmod(0o600)
+          print("signing key file ready:", p.name, len(pem), "chars")
+          PYEOF
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE \
+            --certificate-key "@file:$CM_BUILD_DIR/ios_distribution_key.pem" \
+            --create
+          keychain add-certificates
+          rm -f "$CM_BUILD_DIR/ios_distribution_key.pem"
+          xcode-project use-profiles --project "$XCODE_PROJECT"
+      - name: IPA 빌드
+        script: |
+          xcode-project build-ipa \
+            --workspace "$XCODE_WORKSPACE" \
+            --scheme "$XCODE_SCHEME"
+      - name: 빌드된 .ipa 확인
+        script: |
+          ls -la build/ios/ipa/ || true
+          ls -la ios/App/build/ios/ipa/ || true
+          find . -name "*.ipa" -maxdepth 6
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - ios/App/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # 업로드만 한다. 처리 완료 후 TestFlight에서 바로 테스트 가능.
+        # 심사 제출은 App Store Connect에서 직접 한다.
+        submit_to_testflight: false
+        submit_to_app_store: false
