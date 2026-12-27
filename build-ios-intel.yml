@@ -1,0 +1,75 @@
+name: Build K-SAJU DESTINY iOS App (Intel runner)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & toolchain versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          node -v
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare www folder from repo root
+        run: |
+          mkdir -p www
+          cp index.html privacy.html support.html app-ads.txt www/ || true
+          cp *.js *.webp *.mp3 www/ || true
+
+      - name: Install Capacitor & iOS AdMob
+        run: |
+          npm install
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Inject AdMob App ID & ATT into Info.plist
+        run: |
+          python3 - <<'PYEOF'
+          import plistlib, pathlib
+          p = pathlib.Path("ios/App/App/Info.plist")
+          with p.open("rb") as f:
+              d = plistlib.load(f)
+          d["GADApplicationIdentifier"] = "ca-app-pub-3997223351241053~2729917029"
+          d["NSUserTrackingUsageDescription"] = "This identifier will be used to deliver personalized ads to you."
+          with p.open("wb") as f:
+              plistlib.dump(d, f)
+          PYEOF
+          echo "--- Source Info.plist ---"
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :NSUserTrackingUsageDescription" ios/App/App/Info.plist
+
+      - name: Build iOS App (Release, unsigned verification)
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Verify built App Info.plist
+        run: |
+          APP="ios/App/build/Build/Products/Release-iphoneos/App.app"
+          echo "--- Built App.app Info.plist ---"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :GADApplicationIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :NSUserTrackingUsageDescription" "$APP/Info.plist"
+          du -sh "$APP"
+
+      - name: Zip iOS App artifact
+        run: |
+          cd ios/App/build/Build/Products/Release-iphoneos
+          zip -r k-saju-destiny-ios-unsigned.zip App.app
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: k-saju-destiny-ios-unsigned
+          path: ios/App/build/Build/Products/Release-iphoneos/k-saju-destiny-ios-unsigned.zip
